@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ShadowMail</title>
+<style>
+:root { color-scheme: light dark;
+  --bg: light-dark(#eef0f6, #0e1016); --panel: light-dark(#fff, #171a22); --raised: light-dark(#f4f5fa, #20242e);
+  --text: light-dark(#171a24, #e8eaf1); --muted: light-dark(#5b6274, #9ea6b8); --line: light-dark(#e4e7ef, #282d39);
+  --accent: light-dark(#4b3fd6, #a8a0ff); --on-accent: light-dark(#fff, #16132e); --selected: light-dark(#eceaff, #282548);
+  --good: light-dark(#0b6b4a, #6fd6ab); --good-bg: light-dark(#e0f5ec, #16332a);
+  --bad: light-dark(#a3231b, #ffb3aa); --bad-bg: light-dark(#fde8e6, #43201d);
+  --shadow: 0 1px 2px light-dark(#1a1f3612, #0004), 0 6px 20px light-dark(#1a1f360d, #0003); }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; height: 100dvh; display: flex; flex-direction: column; background: var(--bg); color: var(--text);
+  font: 15px/1.45 Inter, system-ui, sans-serif; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: default; opacity: .6; }
+svg { width: 18px; height: 18px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+input[type=checkbox] { width: 17px; height: 17px; margin: 0; accent-color: var(--accent); }
+label { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.btn { height: 38px; padding: 0 14px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid var(--line);
+  border-radius: 10px; background: var(--panel); white-space: nowrap; transition: background .15s; }
+.btn:hover { background: var(--raised); }
+.primary, .primary:hover { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+.quiet { border: 0; background: none; color: var(--muted); }
+
+form { display: flex; flex-wrap: wrap; gap: 10px 12px; align-items: center; padding: 14px 16px 12px; }
+#brand { width: 188px; display: flex; align-items: center; gap: 10px; padding-left: 8px; font-size: 17px; font-weight: 700; letter-spacing: -.01em; }
+#brand svg { width: 32px; height: 32px; padding: 6px; border-radius: 10px; background: var(--accent); color: var(--on-accent); }
+#searchbox { position: relative; flex: 1 1 240px; max-width: 640px; }
+#searchbox svg { position: absolute; left: 14px; top: 13px; color: var(--muted); pointer-events: none; }
+#q { width: 100%; height: 44px; padding: 0 14px 0 42px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); }
+#filterButton { height: 44px; border-radius: 14px; }
+#panel { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; padding: 12px 16px; border-radius: 14px;
+  background: var(--panel); box-shadow: var(--shadow); color: var(--muted); }
+#panel input:not([type=checkbox]) { height: 38px; padding: 0 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--raised); color: var(--text); }
+#from { width: 170px; }
+
+main { flex: 1; min-height: 0; display: grid; grid-template-columns: 188px minmax(310px, 400px) minmax(0, 1fr); gap: 12px; padding: 0 16px 16px; }
+#folders { min-height: 0; overflow-y: auto; }
+#folders h2 { margin: 18px 12px 6px; font-size: 13px; font-weight: 600; color: var(--muted); }
+#folders button { display: flex; align-items: center; gap: 11px; width: 100%; padding: 9px 12px; border: 0; border-radius: 10px; background: none; text-align: left; color: var(--muted); }
+#folders button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#folders button:hover { background: var(--panel); color: var(--text); }
+#folders button[aria-current=true] { background: var(--selected); color: var(--accent); font-weight: 650; }
+#folders button:focus-visible { outline-offset: -2px; }
+#side, #reader { min-height: 0; display: flex; flex-direction: column; overflow: hidden; border-radius: 16px; background: var(--panel); box-shadow: var(--shadow); }
+#bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 54px; padding: 8px 8px 8px 12px; border-bottom: 1px solid var(--line); }
+#status { color: var(--muted); font-size: 13px; padding: 8px 16px 0; }
+#refresh { width: 38px; padding: 0; margin-left: auto; }
+#view { display: flex; padding: 3px; border-radius: 11px; background: var(--raised); }
+#view button { height: 32px; padding: 0 14px; border: 0; border-radius: 8px; background: none; color: var(--muted); }
+#view button[aria-pressed=true] { background: light-dark(#fff, #3a4050); color: var(--text); font-weight: 600; box-shadow: 0 1px 3px light-dark(#1a1f3626, #0007); }
+#scroll { flex: 1; overflow-y: auto; }
+#list { list-style: none; margin: 0; padding: 0 8px; }
+#list .day { position: sticky; top: 0; z-index: 1; padding: 10px 8px 6px; background: var(--panel); color: var(--muted); font-size: 13px; font-weight: 600; }
+#list button { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; gap: 1px 12px; align-items: center; width: 100%;
+  padding: 10px; margin-bottom: 2px; text-align: left; background: none; border: 0; border-radius: 12px; transition: background .12s; }
+#list button:hover { background: var(--raised); }
+#list button[aria-current=true] { background: var(--selected); }
+#list button:focus-visible { outline-offset: -2px; }
+#list span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.avatar { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; font-weight: 650;
+  background: light-dark(hsl(var(--hue) 65% 90%), hsl(var(--hue) 30% 25%)); color: light-dark(hsl(var(--hue) 60% 28%), hsl(var(--hue) 70% 84%)); }
+#list .avatar { grid-row: 1 / 4; align-self: start; margin-top: 2px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; justify-self: end; }
+.unread .dot { background: var(--accent); }
+.when { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+#list .sender { display: flex; align-items: center; } /* a long name shortens, the warning never does */
+.sender .flag { flex-shrink: 0; }
+.subject { color: var(--muted); }
+.unread .sender, .unread .subject { font-weight: 650; color: var(--text); }
+#list .preview { grid-column: 2 / -1; color: var(--muted); font-size: 13px; }
+#new { margin: 10px 12px 0; flex-shrink: 0; }
+#more { display: flex; margin: 14px auto 18px; }
+
+#message { flex: 1; margin: auto; display: grid; place-content: center; padding: 24px; text-align: center; color: var(--muted); }
+#mail { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+header { padding: 22px 26px 18px; border-bottom: 1px solid var(--line); max-height: 45%; overflow-y: auto; flex-shrink: 0; }
+h1 { margin: 0 0 16px; font-size: 23px; line-height: 1.25; letter-spacing: -.015em; overflow-wrap: anywhere; text-wrap: balance; }
+.who { display: grid; grid-template-columns: 42px minmax(0, 1fr) auto; gap: 0 12px; align-items: center; }
+#avatar { width: 42px; height: 42px; }
+#name { font-weight: 650; overflow-wrap: anywhere; }
+.small { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+#recipients { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+#extras { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin-top: 16px; }
+#imagesLabel { order: 2; white-space: normal; }
+#images { flex-shrink: 0; }
+#files { display: flex; flex-wrap: wrap; gap: 8px; }
+#files:empty { display: none; }
+#files a { max-width: 300px; text-decoration: none; color: inherit; }
+#files a span:first-of-type { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#frame { flex: 1; min-height: 0; width: 100%; border: 0; background: #fff; color-scheme: light; }
+#text { flex: 1; min-height: 0; overflow-y: auto; padding: 24px 26px; }
+#text div { max-width: 72ch; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
+#text a { color: var(--accent); }
+#back { display: none; }
+@media (max-width: 1000px) and (min-width: 761px) {
+  main { grid-template-columns: 52px minmax(270px, 340px) minmax(0, 1fr); }
+  #folders h2, #folders button span { display: none; }
+  #folders button { justify-content: center; }
+  #brand { width: 52px; } #brand span { display: none; }
+}
+@media (max-width: 760px) {
+  form { padding: 12px 12px 10px; }
+  #brand { display: none; }
+  #searchbox { flex-basis: 0; min-width: 0; }
+  main { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 8px; padding: 0 0 0; }
+  .reading main { grid-template-rows: minmax(0, 1fr); }
+  #folders { display: flex; gap: 4px; overflow: auto hidden; padding: 2px 12px; scrollbar-width: none; }
+  #folders h2 { display: none; }
+  #folders button { width: auto; max-width: 200px; flex-shrink: 0; }
+  #side, #reader { border-radius: 16px 16px 0 0; }
+  #reader { display: none; }
+  .reading #side, .reading #folders, .reading form { display: none; }
+  .reading #reader { display: flex; border-radius: 0; }
+  .reading #back { display: inline-flex; align-self: flex-start; margin: 12px 12px 0; }
+  header { padding: 14px 16px; }
+  .who { grid-template-columns: 42px minmax(0, 1fr); }
+  #date { grid-column: 2; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+#insights { display: none; }
+.flag { display: inline-block; margin-left: 8px; padding: 0 7px; border-radius: 6px; background: var(--bad-bg); color: var(--bad); font-size: 12px; font-weight: 650; }
+.report { font-size: 13px; }
+.report p { margin: 10px 0 0; max-width: 75ch; }
+.report li.none::before { content: "?"; color: var(--muted); } .report li.info::before { content: "i"; color: var(--muted); } .report li.warn::before { content: "!"; }
+.report b { color: var(--text); font-weight: 600; }
+.report summary { display: flex; align-items: center; gap: 7px; padding: 5px 12px; border-radius: 10px; background: var(--raised); color: var(--text); font-weight: 600; cursor: pointer; list-style: none; }
+.report summary::after { content: "Why?"; font-weight: 400; text-decoration: underline; }
+.report[open] summary::after { content: "Hide"; }
+header:has(.report[open]) { max-height: 80%; } /* room to read an open report */
+.report.trusted summary { background: var(--good-bg); color: var(--good); }
+.report.careful summary { background: var(--bad-bg); color: var(--bad); }
+.report[open] { flex-basis: 100%; order: 1; } .report[open] summary { width: fit-content; }
+.report ul { margin: 10px 0 0; padding: 0; list-style: none; color: var(--muted); }
+.report li { padding: 2px 0; } .report li::before { content: "\2212"; display: inline-block; width: 18px; font-weight: 700; color: var(--bad); }
+.report li.good::before { content: "+"; color: var(--good); }
+</style>
+<link rel="stylesheet" href="/insights.css">
+</head>
+<body>
+<form id="filters">
+  <div id="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9 6 9-6M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/></svg><span>ShadowMail</span></div>
+  <div id="searchbox"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4"/></svg>
+    <input id="q" name="q" type="search" placeholder="Search all mail" aria-label="Search all mail"></div>
+  <button class="btn" type="button" id="filterButton" aria-expanded="false" aria-controls="panel">Filters</button>
+  <button class="btn quiet" type="button" id="clear" hidden>Clear</button>
+  <div id="panel" hidden>
+    <label>From <input id="from" name="from" placeholder="Name or address"></label>
+    <label>After <input name="after" type="date"></label>
+    <label>Before <input name="before" type="date"></label>
+    <label><input name="unread" type="checkbox" value="1"> Unread</label>
+    <label><input name="attachment" type="checkbox" value="1"> Has attachment</label>
+    <button class="btn primary" type="submit">Search</button>
+  </div>
+</form>
+<main>
+  <nav id="folders" aria-label="Folders"></nav>
+  <section id="side" aria-label="Emails">
+    <div id="bar">
+      <div id="view" role="group" aria-label="Which emails to show">
+        <button type="button" id="people" title="Hides promotions, updates, social and forum mail">People</button>
+        <button type="button" id="everything">Everything</button>
+      </div>
+      <button class="btn quiet" id="refresh" aria-label="Refresh" title="Refresh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 5v6h-6"/></svg></button>
+    </div>
+    <div id="status" role="status"></div>
+    <button class="btn primary" id="new" hidden></button>
+    <div id="scroll">
+      <ul id="list"></ul>
+      <button class="btn" id="more" hidden>Load older</button>
+    </div>
+  </section>
+  <section id="reader" aria-label="Email">
+    <button class="btn" id="back">Back to list</button>
+    <div id="message" role="status">Select an email to read it.</div>
+    <div id="mail" hidden>
+      <header>
+        <h1 id="subject"></h1>
+        <div class="who">
+          <div id="avatar" class="avatar" aria-hidden="true"></div>
+          <div><div><span id="name"></span> <span id="address" class="small"></span></div><div id="recipients" class="small"></div></div>
+          <div id="date" class="small"></div>
+        </div>
+        <div id="extras">
+          <div id="files"></div>
+          <details id="sender" class="report"><summary></summary><p></p><ul></ul></details>
+          <details id="footprint" class="report"><summary></summary><p></p><ul></ul></details>
+          <label id="imagesLabel" class="small"><input id="images" type="checkbox"> Show images (the sender may then know you opened it)</label>
+        </div>
+      </header>
+      <iframe id="frame" title="Email content" sandbox="allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer"></iframe>
+      <div id="text" tabindex="0"><div></div></div>
+    </div>
+  </section>
+  <section id="insights" aria-label="Insights"></section>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const form = $("filters"), list = $("list"), status = $("status"), more = $("more");
+const CHECK_EVERY = 60000;
+let folder = {id: "INBOX", name: "Inbox"}, newest = null, checking = false;
+let next = null, lastDay = "", listRun = 0, readRun = 0, current = null;
+
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text) node.textContent = text;
+  return node;
+}
+async function api(path, params) {
+  let res;
+  try { res = await fetch(path + "?" + new URLSearchParams(params)); }
+  catch { throw new Error("The mail server isn't running. Start web_app.py and try again."); }
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error);
+  return data;
+}
+function splitSender(from) {
+  const m = from.match(/^\s*(.*?)\s*<([^>]*)>\s*$/);
+  const name = m && m[1].replace(/^"|"$/g, "");
+  return name ? {name, address: m[2]} : {name: m ? m[2] : from, address: ""};
+}
+function fillAvatar(node, name) {
+  node.textContent = (name.match(/[\p{L}\p{N}]/u)?.[0] || "?").toUpperCase();
+  node.style.setProperty("--hue", [...name].reduce((sum, c) => (sum * 31 + c.codePointAt(0)) % 360, 7));
+  return node;
+}
+const ICONS = {Inbox: "M4 13l3-8h10l3 8v6H4zM4 13h5l1 2h4l1-2h5", Starred: "M12 4l2.500 5 5.500.8-4 3.900 1 5.500-5-2.700-5 2.700 1-5.500-4-3.900 5.500-.8z",
+  Important: "M5 5h9l5 7-5 7H5l4-7z", Sent: "M20 4L4 11l6 3 3 6zM20 4L10 14", Drafts: "M5 19l1-4L16 5l3 3L9 18z", "All mail": "M4 5h16v4H4zM5 9v10h14V9M10 13h4",
+  Spam: "M12 4l9 15H3zM12 10v4M12 16.500v.1", Trash: "M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13", label: "M4 5h8l8 8-7 7-9-8zM8 9v.1"};
+function icon(path) {
+  const ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns, "svg"), shape = document.createElementNS(ns, "path");
+  svg.setAttribute("viewBox", "0 0 24 24"); svg.setAttribute("aria-hidden", "true"); shape.setAttribute("d", path);
+  svg.append(shape);
+  return svg;
+}
+const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+function parseReceived(s) { // "24-Dec-2026 10:20:30 +0000"
+  const m = s.match(/(\d+)-(\w{3})-(\d{4}) (\d+):(\d+):(\d+) ([+-])(\d\d)(\d\d)/);
+  if (!m) return null;
+  const offset = (m[7] === "-" ? -1 : 1) * (m[8] * 60 + +m[9]);
+  return new Date(Date.UTC(m[3], MONTHS.indexOf(m[2]), m[1], m[4], m[5], m[6]) - offset * 60000);
+}
+function dayName(d) {
+  if (!d) return "Unknown date";
+  const now = new Date(), yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+  if (d.toDateString() === now.toDateString()) return "Today";
+  if (d.toDateString() === yesterday.toDateString()) return "Yesterday";
+  return d.toLocaleDateString([], {weekday: "short", day: "numeric", month: "short", ...(d.getFullYear() !== now.getFullYear() && {year: "numeric"})});
+}
+const fileSize = n => n < 1024 ? `${n} B` : n < 1048576 ? `${Math.round(n / 1024)} KB` : `${(n / 1048576).toFixed(1)} MB`;
+
+async function loadFolders() {
+  let folders;
+  try { ({folders} = await api("/api/folders")); }
+  catch { return; } // the email list shows the same problem
+  const nav = $("folders");
+  nav.replaceChildren();
+  folders.forEach((f, i) => {
+    if (f.label && !folders[i - 1]?.label) { addTools(nav); nav.append(el("h2", "", "Labels")); }
+    const button = el("button");
+    button.append(icon(f.label ? ICONS.label : ICONS[f.name] || ICONS.label), el("span", "", f.name));
+    button.title = f.name; button.setAttribute("aria-label", f.name);
+    if (f.id === folder.id) button.setAttribute("aria-current", "true");
+    button.onclick = () => {
+      nav.querySelector("[aria-current]")?.removeAttribute("aria-current");
+      button.setAttribute("aria-current", "true");
+      closeTools();
+      folder = f;
+      const place = f.id === "INBOX" ? "Search all mail" : `Search ${f.name}`;
+      $("q").placeholder = place; $("q").setAttribute("aria-label", place);
+      form.reset();
+      load();
+    };
+    nav.append(button);
+  });
+  if (!folders.some(f => f.label)) addTools(nav);
+}
+function filters() { return Object.fromEntries([...new FormData(form)].filter(([, v]) => v.trim())); }
+
+// Automatic mail is hidden in the Inbox unless you ask for everything
+let people = localStorage.getItem("view") !== "everything";
+const peopleParam = () => people && folder.id === "INBOX" ? {people: 1} : {};
+function showView() {
+  $("people").setAttribute("aria-pressed", people);
+  $("everything").setAttribute("aria-pressed", !people);
+}
+function setView(value) {
+  people = value;
+  localStorage.setItem("view", people ? "people" : "everything");
+  showView();
+  load();
+}
+function showFilterCount(params) {
+  const count = Object.keys(params).filter(key => key !== "q").length;
+  $("filterButton").textContent = count ? `Filters (${count})` : "Filters";
+}
+
+let shownFilters = {}; // what the list on screen was loaded with, not what is half typed
+function showNew(count) {
+  $("new").hidden = !count;
+  $("new").textContent = count ? `Show ${count.toLocaleString()} new email${count === 1 ? "" : "s"}` : "";
+  document.title = count ? `(${count}) ShadowMail` : "ShadowMail";
+}
+async function checkNew() {
+  if (checking || document.hidden || newest === null) return;
+  const run = listRun;
+  checking = true;
+  try {
+    const {count} = await api("/api/new", {...shownFilters, ...peopleParam(), folder: folder.id, after_uid: newest});
+    if (run === listRun) showNew(count);
+  } catch {} // try again next time
+  finally { checking = false; }
+}
+
+async function loadPreviews(run, folderId, spans) {
+  const uids = [...spans.keys()];
+  // In small groups, so other clicks don't have to wait for all of them
+  for (let i = 0; i < uids.length && run === listRun; i += 10) {
+    try {
+      const texts = await api("/api/previews", {folder: folderId, uids: uids.slice(i, i + 10).join()});
+      for (const [uid, text] of Object.entries(texts)) if (text) spans.get(+uid).textContent = text;
+    } catch { return; } // the list works without them
+  }
+}
+
+async function load(append) {
+  const run = ++listRun;
+  if (document.body.classList.contains("tools")) { // a search from an Insights page
+    closeTools();
+    $("folders").querySelector("[aria-current]")?.removeAttribute("aria-current");
+    [...$("folders").querySelectorAll("button")].find(b => b.title === folder.name)?.setAttribute("aria-current", "true");
+  }
+  const params = append ? {...shownFilters} : filters();
+  const filtered = Object.keys(params).length > 0;
+  if (!append) { shownFilters = {...params}; newest = null; showNew(0); }
+  showFilterCount(params);
+  Object.assign(params, peopleParam(), {folder: folder.id});
+  $("clear").hidden = !filtered;
+  if (append) params.before_uid = next;
+  else { list.replaceChildren(); more.hidden = true; lastDay = ""; }
+  status.textContent = "Loading…";
+  more.disabled = true;
+  try {
+    const data = await api("/api/emails", params);
+    if (run !== listRun) return;
+    next = data.next;
+    $("view").hidden = folder.id !== "INBOX" || (people && !data.people); // only Gmail can sort mail this way
+    if (!append) newest = data.newest;
+    const previews = new Map();
+    for (const mail of data.emails) {
+      const received = parseReceived(mail.date), day = dayName(received), {name} = splitSender(mail.from);
+      if (day !== lastDay) { list.append(el("li", "day", day)); lastDay = day; }
+      const button = el("button", mail.unread ? "unread" : "");
+      const face = fillAvatar(el("span", "avatar"), name);
+      face.setAttribute("aria-hidden", "true");
+      const careful = mail.trust?.level === "careful";
+      button.append(face, el("span", "sender"),
+        el("span", "when", received ? received.toLocaleTimeString([], {hour: "numeric", minute: "2-digit"}) : ""),
+        el("span", "subject", mail.subject), el("span", "dot"));
+      button.querySelector(".sender").append(el("span", "", name));
+      if (careful) button.querySelector(".sender").append(el("span", "flag", "Careful"));
+      const preview = el("span", "preview", "\u00a0"); // keeps the row's height until the text arrives
+      button.append(preview);
+      previews.set(mail.uid, preview);
+      if (mail.unread) button.setAttribute("aria-label", `Unread. ${careful ? "Careful, this sender may not be real. " : ""}${name}. ${mail.subject}`);
+      const id = {folder: data.folder, uid: mail.uid};
+      if (current && current.uid === id.uid && current.folder === id.folder) button.setAttribute("aria-current", "true");
+      button.onclick = () => openMail(button, id);
+      const item = el("li"); item.append(button); list.append(item);
+    }
+    const shown = list.querySelectorAll("button").length;
+    status.textContent = !shown ? (data.people ? "No emails from people here. Try Everything." : filtered ? "No emails match these filters." : `${data.folder_name} is empty.`)
+      : `${data.folder_name}: ${shown.toLocaleString()} of ${data.total.toLocaleString()}`;
+    more.hidden = !next;
+    loadPreviews(run, data.folder, previews);
+  } catch (e) {
+    if (run === listRun) status.textContent = e.message;
+  } finally {
+    if (run === listRun) more.disabled = false;
+  }
+}
+
+function addText(target, text) {
+  target.replaceChildren();
+  let last = 0;
+  for (const m of text.matchAll(/https?:\/\/[^\s<>"\])]+/gi)) {
+    target.append(text.slice(last, m.index));
+    const a = el("a", "", m[0].length > 60 ? m[0].slice(0, 57) + "…" : m[0]);
+    a.href = a.title = m[0]; a.target = "_blank"; a.rel = "noopener noreferrer";
+    target.append(a);
+    last = m.index + m[0].length;
+  }
+  target.append(text.slice(last));
+}
+function showFrame() {
+  // A fresh frame keeps the Back button from stepping through emails
+  const frame = $("frame").cloneNode();
+  frame.src = "/message?" + new URLSearchParams({...current, images: $("images").checked ? 1 : 0});
+  $("frame").replaceWith(frame);
+}
+// One report open at a time, scrolled to where it can be seen
+const reports = [...document.querySelectorAll(".report")];
+for (const box of reports) box.addEventListener("toggle", () => {
+  if (!box.open) return;
+  for (const other of reports) if (other !== box) other.open = false;
+  requestAnimationFrame(() => box.scrollIntoView({block: "nearest"}));
+});
+function reportLine(className, title, text) {
+  const line = el("li", className);
+  if (title) line.append(el("b", "", `${title}: `));
+  line.append(text);
+  return line;
+}
+function fillReport(box, level, title, text, lines) {
+  box.className = `report ${level}`;
+  box.children[0].textContent = title;
+  box.children[1].textContent = text;
+  box.children[2].replaceChildren(...lines);
+}
+function showSender(headers, trust) {
+  const box = $("sender");
+  box.hidden = !headers; // your own sent mail
+  if (!headers) return;
+  const careful = headers.verdict === "failed" || trust?.level === "careful", genuine = headers.verdict === "genuine";
+  const text = careful && headers.verdict !== "failed" ? "Something about this sender looks wrong. Don't click links, pay or share codes until you have checked another way." : headers.summary;
+  fillReport(box, careful ? "careful" : genuine ? "trusted" : "", careful ? "Be careful, may be fake" : genuine ? "Real sender" : "Sender not proven",
+    trust ? `${text} Trust score: ${trust.score} out of 100.` : text,
+    [...headers.checks.map(c => reportLine(c.result === "pass" ? "good" : c.result, c.name, c.text)),
+     ...(trust?.reasons || []).filter(r => !r.checked).map(r => reportLine(r.good ? "good" : "info", "", r.text))]);
+  box.open = careful;
+}
+function showFootprint(footprint) {
+  const seen = footprint.left > 0;
+  fillReport($("footprint"), seen ? "" : "trusted", seen ? "Sender may know you opened this" : "Opened privately",
+    (seen ? "Turning images on can tell the sender." : "Nothing told the sender that you opened this.") + " If you click a link, that website will know.",
+    footprint.items.map(i => reportLine(i.left ? "" : "good", i.title, i.text)));
+}
+async function refreshFootprint() { // after images are turned on, the receipt has to say so
+  const run = readRun;
+  try {
+    const mail = await api("/api/email", current);
+    if (run === readRun) showFootprint(mail.footprint);
+  } catch {}
+}
+function showMessage(text) { $("mail").hidden = true; $("message").hidden = false; $("message").textContent = text; }
+
+async function openMail(button, id) {
+  const run = ++readRun;
+  current = id;
+  list.querySelector("[aria-current]")?.removeAttribute("aria-current");
+  button?.setAttribute("aria-current", "true"); // no button when opened from Insights
+  document.body.classList.add("reading");
+  showMessage("Loading…");
+  try {
+    const mail = await api("/api/email", id);
+    if (run !== readRun) return;
+    const {name, address} = splitSender(mail.from), sent = new Date(mail.date);
+    $("subject").textContent = mail.subject;
+    fillAvatar($("avatar"), name);
+    $("name").textContent = name;
+    $("address").textContent = address;
+    $("recipients").textContent = (mail.to ? `To ${mail.to}` : "") + (mail.cc ? `, Cc ${mail.cc}` : "");
+    $("recipients").title = $("recipients").textContent;
+    $("date").textContent = isNaN(sent) ? mail.date : sent.toLocaleString([], {dateStyle: "medium", timeStyle: "short"});
+    $("files").replaceChildren(...mail.attachments.map((file, n) => {
+      const a = el("a", "btn");
+      a.href = "/attachment?" + new URLSearchParams({...id, n});
+      a.download = file.name; a.title = `Download ${file.name}`;
+      a.append(el("span", "", file.name), el("span", "small", fileSize(file.size)));
+      return a;
+    }));
+    $("images").checked = false; // asked again for every email
+    $("imagesLabel").hidden = !mail.remote_images;
+    showSender(mail.headers, mail.trust);
+    $("footprint").open = false;
+    showFootprint(mail.footprint);
+    $("frame").hidden = !mail.html;
+    $("text").hidden = mail.html;
+    $("message").hidden = true;
+    $("mail").hidden = false;
+    if (mail.html) showFrame();
+    else { addText($("text").firstChild, mail.text || "(This email has no text.)"); $("text").scrollTop = 0; }
+  } catch (e) {
+    if (run === readRun) showMessage(e.message);
+  }
+}
+
+localStorage.removeItem("images"); // older versions remembered this for every email
+$("images").onchange = () => {
+  showFrame();
+  if ($("images").checked) $("frame").addEventListener("load", refreshFootprint, {once: true});
+};
+$("new").onclick = () => { $("scroll").scrollTop = 0; load(); };
+form.onsubmit = e => { e.preventDefault(); load(); };
+form.onchange = e => { if (["date", "checkbox"].includes(e.target.type)) load(); };
+$("clear").onclick = () => { form.reset(); load(); };
+$("people").onclick = () => setView(true);
+$("everything").onclick = () => setView(false);
+$("filterButton").onclick = () => {
+  $("panel").hidden = !$("panel").hidden;
+  $("filterButton").setAttribute("aria-expanded", !$("panel").hidden);
+};
+showView();
+$("refresh").onclick = () => load();
+more.onclick = () => load(true);
+$("back").onclick = () => { document.body.classList.remove("reading"); list.querySelector("[aria-current]")?.focus(); };
+list.onkeydown = e => {
+  const step = {ArrowDown: 1, ArrowUp: -1}[e.key];
+  if (!step) return;
+  const buttons = [...list.querySelectorAll("button")];
+  e.preventDefault();
+  buttons[buttons.indexOf(e.target) + step]?.focus();
+};
+setInterval(checkNew, CHECK_EVERY);
+document.addEventListener("visibilitychange", checkNew);
+load().then(loadFolders); // emails first
+</script>
+<script src="/insights.js"></script>
+</body>
+</html>

@@ -1,0 +1,30 @@
+# Secrets: never commit these
+.env
+.env.*
+!.env.example
+*credentials*
+client_secret*.json
+*.pem
+*.key
+
+# Private data made from your mailbox
+shadowmail.db*
+emails_cache.json
+evidence-*.txt
+
+# Claude Code and editors
+.claude/
+CLAUDE.local.md
+.vscode/
+.idea/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# System files and logs
+.DS_Store
+Thumbs.db
+*.log

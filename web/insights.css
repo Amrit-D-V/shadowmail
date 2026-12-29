@@ -1,0 +1,64 @@
+.tools #side, .tools #reader { display: none; }
+.tools #insights { display: block; grid-column: 2 / -1; min-height: 0; overflow-y: auto; padding: 24px 26px 32px; border-radius: 16px;
+  background: var(--panel); box-shadow: var(--shadow); }
+.tools.reading #insights { display: none; }
+.tools.reading #reader { display: flex; grid-column: 2 / -1; }
+.tools.reading #back { display: inline-flex; align-self: flex-start; margin: 14px 26px 0; }
+#insights h1 { margin-bottom: 6px; }
+#insights h2, #company h2 { margin: 26px 0 10px; font-size: 16px; }
+#insights p, #company p { margin: 0 0 12px; max-width: 70ch; color: var(--muted); }
+#insights input:not([type=range]) { height: 40px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--raised); }
+.row { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin: 14px 0; }
+.setup { max-width: 60ch; padding: 20px 22px; border-radius: 14px; background: var(--raised); }
+.setup p { color: var(--text) !important; }
+progress { width: min(340px, 100%); height: 8px; accent-color: var(--accent); }
+.error { color: var(--bad) !important; }
+.foot { margin-top: 34px; padding-top: 14px; border-top: 1px solid var(--line); }
+
+#clusters { display: flex; flex-wrap: wrap; gap: 14px; align-items: stretch; }
+.cluster { display: flex; flex-direction: column; min-width: 190px; max-width: 100%; padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; }
+.cluster h3 { margin: 0; font-size: 14px; }
+.cluster svg { width: auto; height: auto; max-width: 100%; margin: auto; stroke: none; }
+.cluster circle { fill: var(--accent); cursor: pointer; transition: opacity .12s; }
+.cluster g:hover circle { opacity: .8; }
+.cluster g.leak circle { fill: var(--bad); }
+.cluster text { fill: var(--on-accent); font-size: 12px; font-weight: 600; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.cluster g.leak text { fill: var(--panel); }
+#tip { position: fixed; z-index: 5; max-width: 280px; padding: 8px 11px; border-radius: 9px; background: var(--text); color: var(--panel); font-size: 13px; pointer-events: none; }
+.key { display: inline-block; width: 11px; height: 11px; margin-right: 6px; border-radius: 50%; background: var(--accent); }
+.key.leak { background: var(--bad); }
+
+.scroller { overflow-x: auto; }
+#insights table { width: 100%; border-collapse: collapse; }
+#insights th { padding: 8px 10px; text-align: left; font-size: 13px; font-weight: 600; color: var(--muted); border-bottom: 1px solid var(--line); }
+#insights td { padding: 8px 10px; border-bottom: 1px solid var(--line); }
+#insights .number { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.link { padding: 0; border: 0; background: none; color: var(--accent); font-weight: 600; text-align: left; overflow-wrap: anywhere; }
+.link:hover { text-decoration: underline; }
+
+.alias { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; padding: 14px 16px; margin-bottom: 10px; border: 1px solid var(--line); border-radius: 14px; }
+.alias > div { flex: 1 1 260px; min-width: 0; }
+.alias code { font: 600 14px ui-monospace, monospace; overflow-wrap: anywhere; }
+.alias.leaked { border-color: var(--bad); }
+.verdict { font-size: 13px; color: var(--muted); }
+.leaked .verdict { color: var(--bad); font-weight: 600; }
+
+#when { flex: 1 1 280px; accent-color: var(--accent); }
+.mails { list-style: none; margin: 0; padding: 0; }
+.mails button { display: grid; grid-template-columns: minmax(110px, 210px) minmax(0, 1fr) auto; gap: 2px 14px; width: 100%; padding: 10px; border: 0;
+  border-bottom: 1px solid var(--line); background: none; text-align: left; }
+.mails button:hover { background: var(--raised); }
+.mails span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mails .was { color: var(--muted); }
+.mails .was .flag { background: var(--raised); color: var(--muted); }
+
+#company { width: min(680px, calc(100vw - 24px)); max-height: calc(100dvh - 40px); padding: 22px 24px; border: 0; border-radius: 18px; background: var(--panel); color: var(--text); box-shadow: 0 20px 60px #0006; }
+#company::backdrop { background: #0a0c1480; }
+#company a.btn { text-decoration: none; }
+@media (max-width: 760px) {
+  .tools #insights { grid-column: 1; padding: 18px 16px 28px; border-radius: 16px 16px 0 0; }
+  .tools.reading #reader { grid-column: 1; }
+  .tools form#filters { display: none; }
+  .mails button { grid-template-columns: minmax(0, 1fr) auto; }
+  .mails button span:nth-child(2) { grid-row: 2; grid-column: 1 / -1; }
+}
